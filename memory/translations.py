@@ -373,6 +373,8 @@ _TRANSLATIONS = {
         "Gemini Live is optional. You can connect it now or choose another AI provider after setup.": "Gemini Live необязателен. Вы можете подключить его сейчас или выбрать другого ИИ-провайдера после настройки.",
         "Gemini Live is optional. Add a key only if you want to use Google's cloud assistant. Otherwise, continue without Gemini and configure another AI provider after setup.": "Gemini Live необязателен. Добавьте ключ, только если хотите использовать облачного помощника Google. Иначе продолжите без Gemini и настройте другого ИИ-провайдера после запуска.",
         "Continue without Gemini": "Продолжить без Gemini",
+        "Optional: I consent to sending voice audio to Google Gemini.": "Необязательно: я даю согласие на отправку голосовых данных в Google Gemini.",
+        "If you add a key, it will be checked with Google's API before it is saved.": "Если вы добавите ключ, перед сохранением он будет проверен через API Google.",
         "Enter a Gemini API key, or continue without Gemini.": "Введите API-ключ Gemini или продолжите без него.",
         "To use Gemini Live, consent to sending voice audio to Google.": "Для использования Gemini Live необходимо согласиться на отправку голосовых данных в Google.",
         "Accept the terms before continuing.": "Примите условия перед продолжением.",
