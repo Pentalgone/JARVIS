@@ -1027,7 +1027,7 @@ class SettingsComponentTests(unittest.TestCase):
         finally:
             dialog.reject()
 
-    def test_onboarding_requires_terms_and_cloud_voice_consent(self):
+    def test_onboarding_requires_terms_but_not_cloud_voice_consent(self):
         dialog = OnboardingDialog(language="en")
         self.assertEqual(dialog._stack.count(), 4)
 
@@ -1036,7 +1036,8 @@ class SettingsComponentTests(unittest.TestCase):
         self.assertFalse(dialog._next_btn.isEnabled())
 
         dialog._agreement_check.setChecked(True)
-        self.assertFalse(dialog._next_btn.isEnabled())
+        self.assertTrue(dialog._next_btn.isEnabled())
+        self.assertFalse(dialog._cloud_voice_check.isChecked())
         dialog._cloud_voice_check.setChecked(True)
         self.assertTrue(dialog._next_btn.isEnabled())
 
