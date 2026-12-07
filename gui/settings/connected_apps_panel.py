@@ -153,6 +153,43 @@ class ConnectedAppsPanel(QWidget):
         calendar_layout.addLayout(calendar_actions)
         native_cards.addWidget(calendar_card, 1)
 
+        ai_office_card = QFrame()
+        ai_office_card.setObjectName("nativeAppCard")
+        ai_office_layout = QVBoxLayout(ai_office_card)
+        ai_office_layout.setContentsMargins(10, 8, 10, 8)
+        ai_office_layout.setSpacing(5)
+        ai_office_header = QHBoxLayout()
+        ai_office_name = QLabel("AI Office")
+        ai_office_name.setObjectName("nativeAppName")
+        ai_office_header.addWidget(ai_office_name)
+        ai_office_header.addStretch(1)
+        self.ai_office_status_label = QLabel("Not connected")
+        self.ai_office_status_label.setObjectName("nativeAppStatus")
+        ai_office_header.addWidget(self.ai_office_status_label)
+        ai_office_layout.addLayout(ai_office_header)
+        ai_office_summary = QLabel(
+            "Delegate tasks to your local AI Office and track workflow results."
+        )
+        ai_office_summary.setObjectName("nativeAppDescription")
+        ai_office_summary.setWordWrap(True)
+        ai_office_layout.addWidget(ai_office_summary)
+        ai_office_actions = QHBoxLayout()
+        self.add_ai_office_btn = QPushButton("Connect")
+        self.add_ai_office_btn.setObjectName("primaryAction")
+        self.add_ai_office_btn.setProperty("compact", True)
+        self.add_ai_office_btn.clicked.connect(self.connect_ai_office)
+        self.ai_office_disconnect_btn = QPushButton("Disconnect")
+        self.ai_office_disconnect_btn.setProperty("compact", True)
+        self.ai_office_disconnect_btn.clicked.connect(
+            lambda: self.disconnect_native_app("ai_office")
+        )
+        self.ai_office_disconnect_btn.setEnabled(False)
+        ai_office_actions.addWidget(self.add_ai_office_btn)
+        ai_office_actions.addWidget(self.ai_office_disconnect_btn)
+        ai_office_actions.addStretch(1)
+        ai_office_layout.addLayout(ai_office_actions)
+        native_cards.addWidget(ai_office_card, 1)
+
         telegram_card = QFrame()
         telegram_card.setObjectName("nativeAppCard")
         telegram_layout = QVBoxLayout(telegram_card)
@@ -864,6 +901,7 @@ class ConnectedAppsPanel(QWidget):
             native_by_app[app_id] = row
         github_row = native_by_app.get("github")
         calendar_row = native_by_app.get("google_calendar")
+        ai_office_row = native_by_app.get("ai_office")
         github_status = str(
             (github_row or {}).get("status") or "not connected"
         ).casefold()
@@ -898,6 +936,16 @@ class ConnectedAppsPanel(QWidget):
                 or github_has_token
             )
         )
+        ai_office_status = str(
+            (ai_office_row or {}).get("status") or "not connected"
+        ).casefold()
+        ai_office_error_text = str((ai_office_row or {}).get("last_error") or "")
+        ai_office_connected = ai_office_status == "connected"
+        ai_office_error = ai_office_status == "error"
+        ai_office_available = bool(
+            ai_office_row
+            and ai_office_status in {"connected", "error", "connecting"}
+        )
         calendar_error_text = str((calendar_row or {}).get("last_error") or "")
         calendar_has_token = bool(
             calendar_row
@@ -931,6 +979,18 @@ class ConnectedAppsPanel(QWidget):
         )
         self.github_status_label.setToolTip(github_error_text)
         self.calendar_status_label.setToolTip(calendar_error_text)
+        self.ai_office_status_label.setText(
+            "Connected"
+            if ai_office_connected
+            else ("Error" if ai_office_error else "Not connected")
+        )
+        self.ai_office_status_label.setToolTip(ai_office_error_text)
+        self.add_ai_office_btn.setText(
+            "Reconnect" if ai_office_available else "Connect"
+        )
+        self.add_ai_office_btn.setEnabled(available)
+        self.ai_office_disconnect_btn.setVisible(ai_office_available)
+        self.ai_office_disconnect_btn.setEnabled(ai_office_available and available)
         self.add_github_btn.setText("Reconnect" if github_reconnect else "Connect")
         self.add_github_btn.setVisible(True)
         available = not self._busy_active
@@ -1421,6 +1481,17 @@ class ConnectedAppsPanel(QWidget):
                 client_id=client_id.strip(),
                 client_secret=client_secret.strip(),
                 connection_id=connection_id,
+            )
+        )
+        worker.signals.finished.connect(self._connected)
+        self.pool.start(worker)
+
+    def connect_ai_office(self):
+        """Connect to the local AI Office configured by AI_OFFICE_BASE_URL."""
+        self._busy(True, "Checking local AI Office connection…")
+        worker = _Worker(
+            lambda: service.connect_native(
+                "ai_office", connection_id="ai-office-local"
             )
         )
         worker.signals.finished.connect(self._connected)
