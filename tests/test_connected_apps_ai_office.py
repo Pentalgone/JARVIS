@@ -240,3 +240,94 @@ def test_ai_office_task_and_run_tools_use_existing_fastapi_routes(monkeypatch):
         ("GET", "http://127.0.0.1:8000/tasks/12/children", None),
         ("POST", "http://127.0.0.1:8000/ai/tasks/12/run", {}),
     ]
+
+
+def test_ai_office_delegate_task_creates_then_enqueues_same_task(monkeypatch):
+    adapter = AIOfficeAdapter(Store())
+    captured = []
+    responses = [
+        {"main_task": {"id": 41, "title": "Research", "status": "pending"}},
+        {"id": 9, "task_id": 41, "status": "pending"},
+    ]
+
+    class Response:
+        def __init__(self, body):
+            self.body = json.dumps(body).encode("utf-8")
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return None
+
+        def read(self, limit):
+            return self.body
+
+    def fake_urlopen(request, timeout):
+        captured.append(
+            (
+                request.method,
+                request.full_url,
+                json.loads(request.data.decode("utf-8")) if request.data else None,
+            )
+        )
+        return Response(responses.pop(0))
+
+    monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
+    result = adapter.execute(
+        "c1", "ai_office_delegate_task", {"request": "Research the market"}
+    )
+
+    assert result == {
+        "task_id": 41,
+        "task_title": "Research",
+        "task_status": "pending",
+        "run_id": 9,
+        "run_status": "pending",
+        "message": "Task created and workflow queued. Monitor this run for the final report.",
+    }
+    assert captured == [
+        (
+            "POST",
+            "http://127.0.0.1:8000/ai/tasks/execute",
+            {"request": "Research the market"},
+        ),
+        ("POST", "http://127.0.0.1:8000/ai/tasks/41/run", {}),
+    ]
+
+
+def test_ai_office_wait_for_result_returns_final_report(monkeypatch):
+    adapter = AIOfficeAdapter(Store())
+    captured = []
+
+    class Response:
+        def __init__(self, body):
+            self.body = json.dumps(body).encode("utf-8")
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return None
+
+        def read(self, limit):
+            return self.body
+
+    def fake_urlopen(request, timeout):
+        captured.append(request.full_url)
+        if request.full_url.endswith("/ai/runs/9"):
+            return Response({"id": 9, "task_id": 41, "status": "completed"})
+        return Response({"id": 41, "status": "completed", "final_report": "Report text"})
+
+    monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
+    result = adapter.execute(
+        "c1", "ai_office_wait_for_result", {"task_id": 41, "run_id": 9}
+    )
+
+    assert result["run_status"] == "completed"
+    assert result["task_status"] == "completed"
+    assert result["final_report"] == "Report text"
+    assert captured == [
+        "http://127.0.0.1:8000/ai/runs/9",
+        "http://127.0.0.1:8000/tasks/41",
+    ]
