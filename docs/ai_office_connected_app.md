@@ -1,0 +1,45 @@
+# AI Office Connected App
+
+This branch adds a first-party JARVIS Native Connected App for a locally hosted AI Office.
+
+## Configuration
+
+Set `AI_OFFICE_BASE_URL` in the environment used to launch JARVIS. It defaults to:
+
+```text
+http://127.0.0.1:8000
+```
+
+Start AI Office locally before connecting it in JARVIS. The connector checks `GET /health` during connection.
+
+AI Office currently does not enforce API-key authentication in its API. Keep the service bound to localhost and do not expose it to a LAN, public IP, reverse proxy, or tunnel. The optional `AI_OFFICE_API_KEY` header is only useful after matching authentication middleware is implemented in AI Office; it does not secure the current backend by itself.
+
+## Tools
+
+Read-only tools:
+- `ai_office_health`
+- `ai_office_get_run`
+- `ai_office_get_task`
+- `ai_office_get_events`
+- `ai_office_get_children`
+
+Write tools (JARVIS confirmation required):
+- `ai_office_submit_task` — creates/plans a task through `POST /ai/tasks/execute`.
+- `ai_office_start_run` — starts execution through `POST /ai/tasks/{task_id}/run`.
+
+Task creation and workflow start are deliberately separate. If a request times out after task creation, inspect task history before retrying; a timeout does not prove that the server did not create the task.
+
+## Current limitations
+
+- One AI Office instance per JARVIS configuration (selected through `AI_OFFICE_BASE_URL`).
+- No cancellation, arbitrary updates, file access, or remote access is exposed.
+- No idempotency key is implemented yet; duplicate submissions remain possible after ambiguous network failures.
+- API authentication must be implemented in AI Office before any non-local deployment.
+
+## Tests
+
+Run the focused tests with:
+
+```bash
+pytest -q tests/test_connected_apps_ai_office.py
+```
