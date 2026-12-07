@@ -4063,9 +4063,6 @@ class JarvisLive:
             # A local engine that will not start must never mean no assistant.
             # Falling back to Live is the whole reason the ladder exists, and
             # the reason is said out loud rather than left in a console.
-            self.ui.write_log(
-                f"SYS: local engine unavailable ({e}) — " f"using Gemini Live."
-            )
             print(f"[JARVIS] Pipeline engine unavailable: {e}")
             try:
                 from memory.config_manager import get_gemini_key
@@ -4074,9 +4071,15 @@ class JarvisLive:
                     # Do not silently fall back to Gemini when the user chose
                     # to start without a Google credential. Keep the desktop
                     # usable so another provider can be configured in Settings.
+                    self.ui.write_log(
+                        "SYS: No AI model is configured. Choose one in Settings → AI providers."
+                    )
                     return {}
             except Exception:
                 pass
+            self.ui.write_log(
+                f"SYS: local engine unavailable ({e}) — " f"using Gemini Live."
+            )
             return None
 
     @asynccontextmanager
