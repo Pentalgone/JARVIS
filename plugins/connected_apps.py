@@ -10,7 +10,7 @@ PLUGIN = {
     "panel": "apps",
     "summary": "Discover, connect, configure and use external apps through MCP integrations.",
     "tier": "core",
-    "description": "Manage and use connected MCP applications. Discover apps and tools before execution. Read-only tools may run automatically only when the MCP server marks them read-only. All other actions require confirmation.",
+    "description": "Manage and use connected apps. Discover apps and tools before execution. Read-only tools may run automatically only when explicitly permitted. All other actions require confirmation. For AI Office tasks, use ai_office_delegate_task to create and queue the work, retain its task_id and run_id, then call ai_office_wait_for_result with those IDs until a terminal status is returned. Present the actual task status and final_report; never claim completion while the run is pending or running.",
     "parameters": {
         "type": "OBJECT",
         "properties": {
