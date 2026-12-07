@@ -24,8 +24,16 @@ Read-only tools (confirmation is required by default; trusted read-only automati
 - `ai_office_get_children`
 
 Write tools (JARVIS confirmation required):
-- `ai_office_submit_task` — creates/plans a task through `POST /ai/tasks/execute`.
-- `ai_office_start_run` — starts execution through `POST /ai/tasks/{task_id}/run`.
+- `ai_office_delegate_task` — creates/plans a task and queues its run in one confirmed action; returns `task_id` and `run_id`.
+- `ai_office_submit_task` — creates/plans a task without starting it.
+- `ai_office_start_run` — starts execution of an existing task.
+- `ai_office_wait_for_result` — checks the run for up to 45 seconds and returns the task plus its final report when available. If still running, call it again with the same IDs.
+
+Recommended JARVIS workflow:
+1. Call `ai_office_delegate_task` with the user's goal.
+2. Keep the returned `task_id` and `run_id`.
+3. Call `ai_office_wait_for_result` until the run reaches a terminal status.
+4. Present the task status and `final_report` to the user. If the run ends as `needs_attention` or `failed`, explain that rather than claiming success.
 
 Task creation and workflow start are deliberately separate. If a request times out after task creation, inspect task history before retrying; a timeout does not prove that the server did not create the task.
 
