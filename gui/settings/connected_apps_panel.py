@@ -979,6 +979,7 @@ class ConnectedAppsPanel(QWidget):
         )
         self.github_status_label.setToolTip(github_error_text)
         self.calendar_status_label.setToolTip(calendar_error_text)
+        available = not self._busy_active
         self.ai_office_status_label.setText(
             "Connected"
             if ai_office_connected
@@ -993,7 +994,6 @@ class ConnectedAppsPanel(QWidget):
         self.ai_office_disconnect_btn.setEnabled(ai_office_available and available)
         self.add_github_btn.setText("Reconnect" if github_reconnect else "Connect")
         self.add_github_btn.setVisible(True)
-        available = not self._busy_active
         self.add_github_btn.setEnabled(available)
         self.native_disconnect_btn.setEnabled(github_disconnect_available and available)
         self.native_disconnect_btn.setVisible(github_disconnect_available)
