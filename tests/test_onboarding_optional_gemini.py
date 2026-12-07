@@ -9,8 +9,13 @@ from PyQt6.QtWidgets import QApplication, QDialog
 from gui.onboarding import OnboardingDialog
 
 
+_APP: QApplication | None = None
+
+
 def _app() -> QApplication:
-    return QApplication.instance() or QApplication([])
+    global _APP
+    _APP = QApplication.instance() or QApplication([])
+    return _APP
 
 
 def test_first_run_can_finish_without_gemini_key():
