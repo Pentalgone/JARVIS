@@ -19067,9 +19067,11 @@ new QWebChannel(qt.webChannelTransport,channel=>{const bridge=channel.objects.br
             )
 
             environment = get_provider_environment()
-            return get_provider_mode() == "pipeline" and bool(
-                get_pipeline(environment).get("llm")
-            )
+            if get_provider_mode() == "pipeline":
+                return bool(get_pipeline(environment).get("llm")) or bool(
+                    d.get("onboarding_completed")
+                )
+            return False
         except Exception:
             return False
 
@@ -19112,15 +19114,21 @@ new QWebChannel(qt.webChannelTransport,channel=>{const bridge=channel.objects.br
         if not isinstance(payload, dict):
             return
         key = str(payload.get("gemini_api_key") or "").strip()
-        if not key:
+        reconfigure = bool(payload.get("reconfigure"))
+        if reconfigure and not key:
             QMessageBox.warning(
                 self,
                 self._tr("Setup"),
-                self._tr("A Gemini API key is required to start JARVIS."),
+                self._tr("A Gemini API key is required when updating Gemini settings."),
             )
             return
-
-        reconfigure = bool(payload.get("reconfigure"))
+        if key and not bool(payload.get("cloud_voice_consent")):
+            QMessageBox.warning(
+                self,
+                self._tr("Setup"),
+                self._tr("To use Gemini Live, consent to sending voice audio to Google."),
+            )
+            return
         country_code = str(payload.get("country_code") or "").strip().upper()
         if not reconfigure and (len(country_code) != 2 or not country_code.isalpha()):
             QMessageBox.warning(
@@ -19130,10 +19138,7 @@ new QWebChannel(qt.webChannelTransport,channel=>{const bridge=channel.objects.br
             )
             return
 
-        if not reconfigure and not (
-            bool(payload.get("terms_accepted"))
-            and bool(payload.get("cloud_voice_consent"))
-        ):
+        if not reconfigure and not bool(payload.get("terms_accepted")):
             QMessageBox.warning(
                 self,
                 self._tr("Setup"),
@@ -19152,7 +19157,9 @@ new QWebChannel(qt.webChannelTransport,channel=>{const bridge=channel.objects.br
             "Linux": "linux",
         }.get(platform.system(), "linux")
 
-        updates = {"gemini_api_key": key}
+        updates = {}
+        if key:
+            updates["gemini_api_key"] = key
         if not reconfigure:
             permissions = payload.get("computer_permissions")
             permissions = permissions if isinstance(permissions, dict) else {}
@@ -19188,6 +19195,12 @@ new QWebChannel(qt.webChannelTransport,channel=>{const bridge=channel.objects.br
 
         try:
             update_json(API_FILE, lambda current: current.update(updates))
+            if not key and not reconfigure:
+                from memory.config_manager import save_provider_mode
+
+                # Start in the alternative-provider path. The user can choose
+                # an Online or Offline model from AI Providers after setup.
+                save_provider_mode("pipeline")
         except Exception as exc:
             QMessageBox.critical(
                 self,
