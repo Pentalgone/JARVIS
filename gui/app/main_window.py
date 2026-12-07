@@ -19326,13 +19326,17 @@ new QWebChannel(qt.webChannelTransport,channel=>{const bridge=channel.objects.br
                     language_combo.blockSignals(blocked)
         self._ready = True
         self._country_missing = False
-        self._apply_state("LISTENING")
+        self._apply_state("LISTENING" if key else "IDLE")
         self._assistant_name = (
             _read_full_config().get("assistant_name", "JARVIS") or "JARVIS"
         )
         self._log.append_log(
             f"SYS: Initialised. OS={detected_os.upper()}. "
-            f"{self._assistant_name} online."
+            + (
+                f"{self._assistant_name} online."
+                if key
+                else f"{self._assistant_name} ready; AI provider setup is still required."
+            )
         )
 
     def request_assistant_shutdown(self) -> None:
