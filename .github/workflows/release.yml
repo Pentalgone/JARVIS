@@ -21,7 +21,7 @@ jobs:
     with:
       # Windows packaging must not wait for a macOS runner. The reusable test
       # workflow still runs macOS on its normal push, PR, and manual triggers.
-      include_macos: false
+      skip_macos: true
 
   package:
     name: Build and validate Windows distribution
