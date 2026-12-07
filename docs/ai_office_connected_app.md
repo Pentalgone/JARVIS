@@ -10,13 +10,13 @@ Set `AI_OFFICE_BASE_URL` in the environment used to launch JARVIS. It defaults t
 http://127.0.0.1:8000
 ```
 
-Start AI Office locally before connecting it in JARVIS. The connector checks `GET /health` during connection.
+Start AI Office locally before connecting it in JARVIS. In JARVIS, open **Settings → Connected Apps → AI Office → Connect**. The connector checks `GET /health` during connection. The AI Office card also shows connection status and provides a Disconnect action.
 
 AI Office currently does not enforce API-key authentication in its API. Keep the service bound to localhost and do not expose it to a LAN, public IP, reverse proxy, or tunnel. The optional `AI_OFFICE_API_KEY` header is only useful after matching authentication middleware is implemented in AI Office; it does not secure the current backend by itself.
 
 ## Tools
 
-Read-only tools:
+Read-only tools (confirmation is required by default; trusted read-only automation can be enabled per connection in Connected Apps):
 - `ai_office_health`
 - `ai_office_get_run`
 - `ai_office_get_task`
