@@ -453,7 +453,8 @@ class ConnectedAppsService:
         adapter = self._native_adapters.get(str(app_id or "").casefold())
         if adapter is None:
             raise ValueError(f"Unknown native Connected App: {app_id}")
-        if not access_token:
+        token_optional = str(adapter.descriptor.auth_provider or "").casefold() == "none"
+        if not access_token and not token_optional:
             raise ValueError("An authorization token is required")
         cid = connection_id or secrets.token_urlsafe(16)
         previous = self.store.get_connection(cid)
@@ -474,7 +475,8 @@ class ConnectedAppsService:
         )
         data = _serialize(row)
         self.store.upsert_connection(data)
-        self.store.set_credential(cid, "access_token", access_token)
+        if access_token:
+            self.store.set_credential(cid, "access_token", access_token)
         # Never mark an OAuth native app connected until its bearer token
         # has passed the provider health check. This applies to GitHub and
         # Google Calendar equally; Telegram has its own MTProto login path.
