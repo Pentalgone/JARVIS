@@ -108,6 +108,9 @@ class ConnectedAppsService:
             "core.connected_apps.adapters.telegram_personal",
             "TelegramPersonalAdapter",
         )
+        self._register_native_adapter(
+            "ai_office", "core.connected_apps.adapters.ai_office", "AIOfficeAdapter"
+        )
 
     def _connection_lock(self, cid):
         with self._connection_lock_guard:
