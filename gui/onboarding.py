@@ -553,7 +553,7 @@ class OnboardingDialog(QDialog):
         )
         self._agreement_check.setText(self._t("I have read and agree to these terms."))
         self._cloud_voice_check.setText(
-            self._t("I consent to sending voice audio to Google Gemini.")
+            self._t("Optional: I consent to sending voice audio to Google Gemini.")
         )
         self._agreement_browser.setHtml(self._agreement_html())
         for key, title, description in _PERMISSION_ITEMS:
@@ -579,7 +579,7 @@ class OnboardingDialog(QDialog):
         if self._api_status.text() == "":
             self._api_status.setText(
                 self._t(
-                    "Your key will be checked with Google's API before it is saved."
+                    "If you add a key, it will be checked with Google's API before it is saved."
                 )
             )
 
@@ -638,7 +638,7 @@ class OnboardingDialog(QDialog):
             self._api_status.setStyleSheet(f"color:{C.RED};")
             self._api_input.setFocus()
             return
-        if not self._cloud_voice_check.isChecked():
+        if not self._reconfigure and not self._cloud_voice_check.isChecked():
             self._api_status.setText(
                 self._t("To use Gemini Live, consent to sending voice audio to Google.")
             )
