@@ -19122,7 +19122,7 @@ new QWebChannel(qt.webChannelTransport,channel=>{const bridge=channel.objects.br
                 self._tr("A Gemini API key is required when updating Gemini settings."),
             )
             return
-        if key and not bool(payload.get("cloud_voice_consent")):
+        if key and not reconfigure and not bool(payload.get("cloud_voice_consent")):
             QMessageBox.warning(
                 self,
                 self._tr("Setup"),
