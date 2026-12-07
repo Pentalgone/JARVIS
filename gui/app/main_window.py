@@ -19142,9 +19142,7 @@ new QWebChannel(qt.webChannelTransport,channel=>{const bridge=channel.objects.br
             QMessageBox.warning(
                 self,
                 self._tr("Setup"),
-                self._tr(
-                    "Accept the terms and cloud voice processing notice to continue."
-                ),
+                self._tr("Accept the terms before continuing."),
             )
             return
         language = str(payload.get("ui_language") or self._ui_language)
