@@ -193,3 +193,50 @@ def test_ai_office_tools_are_discoverable_and_write_tools_require_confirmation(
         "ok": True
     }
     assert calls == [("ai_office_get_task", {"task_id": 1})]
+
+
+
+def test_ai_office_task_and_run_tools_use_existing_fastapi_routes(monkeypatch):
+    adapter = AIOfficeAdapter(Store())
+    captured = []
+
+    class Response:
+        def __init__(self, body):
+            self.body = body
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return None
+
+        def read(self, limit):
+            return self.body
+
+    def fake_urlopen(request, timeout):
+        captured.append(
+            (
+                request.method,
+                request.full_url,
+                json.loads(request.data.decode("utf-8"))
+                if request.data
+                else None,
+            )
+        )
+        return Response(b'{"id":7,"status":"pending"}')
+
+    monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
+
+    adapter.execute("c1", "ai_office_get_run", {"run_id": 7})
+    adapter.execute("c1", "ai_office_get_task", {"task_id": 12})
+    adapter.execute("c1", "ai_office_get_events", {"task_id": 12})
+    adapter.execute("c1", "ai_office_get_children", {"task_id": 12})
+    adapter.execute("c1", "ai_office_start_run", {"task_id": 12})
+
+    assert captured == [
+        ("GET", "http://127.0.0.1:8000/ai/runs/7", None),
+        ("GET", "http://127.0.0.1:8000/tasks/12", None),
+        ("GET", "http://127.0.0.1:8000/tasks/12/events", None),
+        ("GET", "http://127.0.0.1:8000/tasks/12/children", None),
+        ("POST", "http://127.0.0.1:8000/ai/tasks/12/run", {}),
+    ]
