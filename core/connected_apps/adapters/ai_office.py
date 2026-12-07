@@ -7,6 +7,7 @@ import os
 import urllib.error
 import urllib.parse
 import urllib.request
+import time
 from typing import Any
 
 from core.connected_apps.native import NativeAppAdapter, NativeAppDescriptor, NativeTool
@@ -64,8 +65,24 @@ class AIOfficeAdapter(NativeAppAdapter):
             _schema({"task_id": {"type": "integer", "minimum": 1}}, ("task_id",)),
         ),
         NativeTool(
+            "ai_office_delegate_task",
+            "Create a task in AI Office and enqueue its workflow in one confirmed action. Returns task_id and run_id for monitoring.",
+            _schema({"request": {"type": "string", "minLength": 1, "maxLength": 12000}}, ("request",)),
+            read_only=False,
+            requires_confirmation=True,
+        ),
+        NativeTool(
+            "ai_office_wait_for_result",
+            "Wait up to 45 seconds for an AI Office run to finish, then return its status and task report. Repeat with the same IDs if it is still running.",
+            _schema({
+                "task_id": {"type": "integer", "minimum": 1},
+                "run_id": {"type": "integer", "minimum": 1},
+            }, ("task_id", "run_id")),
+            read_only=True,
+        ),
+        NativeTool(
             "ai_office_submit_task",
-            "Create and plan a task in AI Office. Requires user confirmation.",
+            "Create and plan a task in AI Office without starting it. Requires user confirmation.",
             _schema({"request": {"type": "string", "minLength": 1, "maxLength": 12000}}, ("request",)),
             read_only=False,
             requires_confirmation=True,
@@ -132,6 +149,62 @@ class AIOfficeAdapter(NativeAppAdapter):
             return self._request("GET", f"/tasks/{int(args['task_id'])}/children")
         if tool_name == "ai_office_submit_task":
             return self._request("POST", "/ai/tasks/execute", {"request": args["request"]})
+        if tool_name == "ai_office_delegate_task":
+            # This is one user-confirmed side-effect: create the plan, then
+            # enqueue exactly the task returned by that create request.
+            planned = self._request(
+                "POST", "/ai/tasks/execute", {"request": args["request"]}
+            )
+            main_task = planned.get("main_task") if isinstance(planned, dict) else None
+            if not isinstance(main_task, dict) or not isinstance(main_task.get("id"), int):
+                raise RuntimeError("AI Office returned an invalid task creation response")
+            task_id = main_task["id"]
+            try:
+                run = self._request("POST", f"/ai/tasks/{task_id}/run", {})
+            except Exception as exc:
+                # The task may already exist; surface its ID to prevent blind
+                # resubmission when enqueue status is uncertain.
+                raise RuntimeError(
+                    f"AI Office created task {task_id}, but starting its run failed: {type(exc).__name__}. Inspect this task before retrying."
+                ) from None
+            if not isinstance(run, dict) or not isinstance(run.get("id"), int):
+                raise RuntimeError(
+                    f"AI Office created task {task_id}, but returned an invalid run response. Inspect this task before retrying."
+                )
+            return {
+                "task_id": task_id,
+                "task_title": main_task.get("title", ""),
+                "task_status": main_task.get("status", "unknown"),
+                "run_id": run["id"],
+                "run_status": run.get("status", "unknown"),
+                "message": "Task created and workflow queued. Monitor this run for the final report.",
+            }
+        if tool_name == "ai_office_wait_for_result":
+            task_id = int(args["task_id"])
+            run_id = int(args["run_id"])
+            deadline = time.monotonic() + 45
+            terminal = {"completed", "needs_attention", "failed", "cancelled"}
+            run = {}
+            while True:
+                run = self._request("GET", f"/ai/runs/{run_id}")
+                status = str(run.get("status", "unknown")).casefold()
+                if status in terminal or time.monotonic() >= deadline:
+                    break
+                time.sleep(3)
+            task = self._request("GET", f"/tasks/{task_id}")
+            return {
+                "task_id": task_id,
+                "run_id": run_id,
+                "run_status": run.get("status", "unknown"),
+                "task_status": task.get("status", "unknown"),
+                "final_report": task.get("final_report"),
+                "task": task,
+                "message": (
+                    "Workflow finished; review the final report and status."
+                    if str(run.get("status", "")).casefold() in terminal
+                    else "Workflow is still running. Call ai_office_wait_for_result again with the same IDs."
+                ),
+            }
         if tool_name == "ai_office_start_run":
             return self._request("POST", f"/ai/tasks/{int(args['task_id'])}/run", {})
         raise ValueError(f"Unknown AI Office tool: {tool_name}")
