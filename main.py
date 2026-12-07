@@ -4067,6 +4067,16 @@ class JarvisLive:
                 f"SYS: local engine unavailable ({e}) — " f"using Gemini Live."
             )
             print(f"[JARVIS] Pipeline engine unavailable: {e}")
+            try:
+                from memory.config_manager import get_gemini_key
+
+                if not get_gemini_key():
+                    # Do not silently fall back to Gemini when the user chose
+                    # to start without a Google credential. Keep the desktop
+                    # usable so another provider can be configured in Settings.
+                    return {}
+            except Exception:
+                pass
             return None
 
     @asynccontextmanager
