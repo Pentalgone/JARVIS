@@ -35,7 +35,7 @@ Recommended JARVIS workflow:
 3. Call `ai_office_wait_for_result` until the run reaches a terminal status.
 4. Present the task status and `final_report` to the user. If the run ends as `needs_attention` or `failed`, explain that rather than claiming success.
 
-Task creation and workflow start are deliberately separate. If a request times out after task creation, inspect task history before retrying; a timeout does not prove that the server did not create the task.
+The recommended combined tool creates the task and queues its run in sequence. If queueing fails after creation, the error includes the created task ID; inspect that task before retrying. A timeout does not prove that the server did not create the task.
 
 ## Current limitations
 
