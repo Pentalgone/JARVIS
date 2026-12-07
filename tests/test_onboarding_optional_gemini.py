@@ -4,7 +4,7 @@ import os
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PyQt6.QtWidgets import QApplication
+from PyQt6.QtWidgets import QApplication, QDialog
 
 from gui.onboarding import OnboardingDialog
 
@@ -27,7 +27,7 @@ def test_first_run_can_finish_without_gemini_key():
     assert received[0]["terms_accepted"] is True
     assert received[0]["cloud_voice_consent"] is False
     assert received[0]["reconfigure"] is False
-    assert dialog.result() == dialog.DialogCode.Accepted
+    assert dialog.result() == QDialog.DialogCode.Accepted
 
 
 def test_gemini_reconfiguration_cannot_be_skipped():
@@ -39,4 +39,4 @@ def test_gemini_reconfiguration_cannot_be_skipped():
     dialog._finish_without_gemini()
 
     assert received == []
-    assert dialog.result() == dialog.DialogCode.Rejected
+    assert dialog.result() == QDialog.DialogCode.Rejected
