@@ -25,10 +25,16 @@ jobs:
         with:
           python-version: "3.14"
 
-      - name: Install test runner
-        run: python -m pip install --upgrade pytest
+      - name: Install Linux Qt system libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libegl1 libpulse0 libva-drm2
+          sudo apt-get install -y xvfb libxcb-cursor0 libxkbcommon-x11-0
+
+      - name: Install project dependencies
+        run: python -m pip install -r requirements.txt
 
       - name: Run AI Office connector tests
         env:
           QT_QPA_PLATFORM: offscreen
-        run: python -m pytest -q tests/test_connected_apps_ai_office.py
+        run: xvfb-run -a python -m pytest -q tests/test_connected_apps_ai_office.py
