@@ -480,6 +480,17 @@ class PipelineEngine:
         thinking = _ReasoningFilter()
         pending = ""  # visible text not yet a whole sentence
         try:
+            if self._llm is None:
+                from memory.config_manager import get_ui_language
+                from memory.translations import translate
+
+                message = translate(
+                    "No AI model is configured. Open Settings → AI providers and choose an Online or Offline model.",
+                    get_ui_language(),
+                )
+                await self._emit(Msg.said(message))
+                return
+
             async for ev in self._llm.chat(self._messages(), self._tools):
                 if ev.get("text"):
                     visible = thinking.feed(ev["text"])

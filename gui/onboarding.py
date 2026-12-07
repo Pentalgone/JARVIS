@@ -451,7 +451,7 @@ class OnboardingDialog(QDialog):
     def _build_api_page(self) -> None:
         _, layout = self._page(
             "Connect Google Gemini",
-            "JARVIS uses Gemini Live as its default Online assistant.",
+            "Gemini Live is optional. You can connect it now or choose another AI provider after setup.",
         )
         self._api_hint = QLabel()
         self._api_hint.setWordWrap(True)
@@ -478,6 +478,10 @@ class OnboardingDialog(QDialog):
         )
         self._buttons["open_ai_studio"] = open_link
         layout.addWidget(open_link, 0, Qt.AlignmentFlag.AlignLeft)
+
+        self._skip_gemini = QPushButton()
+        self._skip_gemini.clicked.connect(self._finish_without_gemini)
+        layout.addWidget(self._skip_gemini, 0, Qt.AlignmentFlag.AlignLeft)
 
         self._api_status = QLabel()
         self._api_status.setWordWrap(True)
@@ -549,7 +553,7 @@ class OnboardingDialog(QDialog):
         )
         self._agreement_check.setText(self._t("I have read and agree to these terms."))
         self._cloud_voice_check.setText(
-            self._t("I consent to sending voice audio to Google Gemini.")
+            self._t("Optional: I consent to sending voice audio to Google Gemini.")
         )
         self._agreement_browser.setHtml(self._agreement_html())
         for key, title, description in _PERMISSION_ITEMS:
@@ -562,9 +566,10 @@ class OnboardingDialog(QDialog):
         )
         self._api_hint.setText(
             self._t(
-                "Create an API key in Google AI Studio. JARVIS stores it in your local profile configuration; requests are sent directly to Google."
+                "Gemini Live is optional. Add a key only if you want to use Google's cloud assistant. Otherwise, continue without Gemini and configure another AI provider after setup."
             )
         )
+        self._skip_gemini.setText(self._t("Continue without Gemini"))
         self._country_combo.setAccessibleDescription(
             self._t("Choose your country or region.")
         )
@@ -574,7 +579,7 @@ class OnboardingDialog(QDialog):
         if self._api_status.text() == "":
             self._api_status.setText(
                 self._t(
-                    "Your key will be checked with Google's API before it is saved."
+                    "If you add a key, it will be checked with Google's API before it is saved."
                 )
             )
 
@@ -594,6 +599,7 @@ class OnboardingDialog(QDialog):
         )
         self._back_btn.setVisible(not self._reconfigure)
         self._back_btn.setEnabled(self._step > 0 and not self._reconfigure)
+        self._skip_gemini.setVisible(self._step == 3 and not self._reconfigure)
         self._next_btn.setText(
             self._t("Verify key and finish") if self._step == 3 else self._t("Continue")
         )
@@ -601,11 +607,7 @@ class OnboardingDialog(QDialog):
 
     def _update_navigation(self, *_args) -> None:
         self._next_btn.setEnabled(
-            self._step != 1
-            or (
-                self._agreement_check.isChecked()
-                and self._cloud_voice_check.isChecked()
-            )
+            self._step != 1 or self._agreement_check.isChecked()
         )
 
     def _back(self) -> None:
@@ -621,9 +623,7 @@ class OnboardingDialog(QDialog):
             self._country_error.show()
             self._country_combo.setFocus()
             return
-        if self._step == 1 and not (
-            self._agreement_check.isChecked() and self._cloud_voice_check.isChecked()
-        ):
+        if self._step == 1 and not self._agreement_check.isChecked():
             return
         if self._step < 3:
             self._step += 1
@@ -634,9 +634,15 @@ class OnboardingDialog(QDialog):
     def _verify_api_key(self) -> None:
         key = self._api_input.text().strip()
         if not key:
-            self._api_status.setText(self._t("Enter a Gemini API key."))
+            self._api_status.setText(self._t("Enter a Gemini API key, or continue without Gemini."))
             self._api_status.setStyleSheet(f"color:{C.RED};")
             self._api_input.setFocus()
+            return
+        if not self._reconfigure and not self._cloud_voice_check.isChecked():
+            self._api_status.setText(
+                self._t("To use Gemini Live, consent to sending voice audio to Google.")
+            )
+            self._api_status.setStyleSheet(f"color:{C.RED};")
             return
         if self._worker is not None:
             return
@@ -668,16 +674,29 @@ class OnboardingDialog(QDialog):
 
         self._api_status.setText(self._t("API key verified."))
         self._api_status.setStyleSheet(f"color:{C.GREEN};")
+        self._complete_setup(self._api_input.text().strip(), cloud_voice_consent=True)
+
+    def _finish_without_gemini(self) -> None:
+        """Finish first-run setup without creating or validating a Google key."""
+        if self._reconfigure:
+            return
+        if not self._agreement_check.isChecked():
+            self._api_status.setText(self._t("Accept the terms before continuing."))
+            self._api_status.setStyleSheet(f"color:{C.RED};")
+            return
+        self._complete_setup("", cloud_voice_consent=False)
+
+    def _complete_setup(self, api_key: str, *, cloud_voice_consent: bool) -> None:
         permissions = {
             key: check.isChecked() for key, check in self._permission_checks.items()
         }
         payload = {
-            "gemini_api_key": self._api_input.text().strip(),
+            "gemini_api_key": str(api_key or "").strip(),
             "ui_language": self._language,
             "country_code": str(self._country_combo.currentData() or ""),
             "computer_permissions": permissions,
             "terms_accepted": self._agreement_check.isChecked(),
-            "cloud_voice_consent": self._cloud_voice_check.isChecked(),
+            "cloud_voice_consent": bool(cloud_voice_consent),
             "agreement_version": AGREEMENT_VERSION,
             "privacy_notice_version": PRIVACY_NOTICE_VERSION,
             "reconfigure": self._reconfigure,
