@@ -126,3 +126,70 @@ def test_ai_office_can_connect_without_oauth_token(monkeypatch):
     assert connection["status"] == "connected"
     assert connection["auth_type"] == "none"
     assert connection["metadata"]["native"] is True
+
+
+
+def test_ai_office_tools_are_discoverable_and_write_tools_require_confirmation(
+    monkeypatch,
+):
+    from unittest.mock import patch
+
+    from core.connected_apps.agent import ConnectedAppsAgent
+    from core.connected_apps.service import ConnectedAppsService
+
+    class MemoryStore:
+        def __init__(self):
+            self.rows = {}
+
+        def get_connection(self, cid):
+            row = self.rows.get(cid)
+            return dict(row) if row else None
+
+        def upsert_connection(self, row):
+            self.rows[row["id"]] = dict(row)
+
+        def list_connections(self):
+            return list(self.rows.values())
+
+    store = MemoryStore()
+    service = ConnectedAppsService(store=store)
+    adapter = service._native_adapters["ai_office"]
+    monkeypatch.setattr(adapter, "health_check", lambda connection_id: True)
+    calls = []
+    monkeypatch.setattr(
+        adapter,
+        "execute",
+        lambda cid, name, args: calls.append((name, args)) or {"ok": True},
+    )
+    connection = service.connect_native(
+        "ai_office", connection_id="ai-office-agent-test"
+    )
+    agent = ConnectedAppsAgent(service)
+
+    discovered = agent.find_tools(app="ai_office")
+    assert len(discovered) == len(AIOfficeAdapter.tools)
+    assert {item["name"] for item in discovered} >= {
+        "ai_office_get_task",
+        "ai_office_submit_task",
+        "ai_office_start_run",
+    }
+
+    with patch(
+        "core.confirm.request",
+        side_effect=lambda **kwargs: "confirmation_required",
+    ) as confirm:
+        result = agent.execute(
+            connection["id"],
+            "ai_office_submit_task",
+            {"request": "Prepare a short report"},
+        )
+    assert result == "confirmation_required"
+    confirm.assert_called_once()
+    assert calls == []
+
+    # Explicit read-only auto-approval is opt-in per connection.
+    store.rows[connection["id"]]["metadata"]["auto_approve_read_only"] = True
+    assert agent.execute(connection["id"], "ai_office_get_task", {"task_id": 1}) == {
+        "ok": True
+    }
+    assert calls == [("ai_office_get_task", {"task_id": 1})]
