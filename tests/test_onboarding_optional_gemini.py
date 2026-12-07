@@ -1,0 +1,42 @@
+from __future__ import annotations
+
+import os
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+from PyQt6.QtWidgets import QApplication
+
+from gui.onboarding import OnboardingDialog
+
+
+def _app() -> QApplication:
+    return QApplication.instance() or QApplication([])
+
+
+def test_first_run_can_finish_without_gemini_key():
+    _app()
+    dialog = OnboardingDialog(language="en")
+    dialog._agreement_check.setChecked(True)
+    received = []
+    dialog.completed.connect(received.append)
+
+    dialog._finish_without_gemini()
+
+    assert len(received) == 1
+    assert received[0]["gemini_api_key"] == ""
+    assert received[0]["terms_accepted"] is True
+    assert received[0]["cloud_voice_consent"] is False
+    assert received[0]["reconfigure"] is False
+    assert dialog.result() == dialog.DialogCode.Accepted
+
+
+def test_gemini_reconfiguration_cannot_be_skipped():
+    _app()
+    dialog = OnboardingDialog(language="en", reconfigure=True)
+    received = []
+    dialog.completed.connect(received.append)
+
+    dialog._finish_without_gemini()
+
+    assert received == []
+    assert dialog.result() == dialog.DialogCode.Rejected
