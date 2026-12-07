@@ -17,11 +17,7 @@ jobs:
   tests:
     name: Cross-platform test suite
     if: github.event_name != 'pull_request'
-    uses: ./.github/workflows/tests.yml
-    with:
-      # Windows packaging must not wait for a macOS runner. The reusable test
-      # workflow still runs macOS on its normal push, PR, and manual triggers.
-      skip_macos: true
+    uses: ./.github/workflows/release-tests.yml
 
   package:
     name: Build and validate Windows distribution
