@@ -19,6 +19,8 @@ def test_ai_office_catalog_separates_read_and_write_tools():
         "ai_office_get_events",
         "ai_office_get_children",
         "ai_office_submit_task",
+        "ai_office_delegate_task",
+        "ai_office_wait_for_result",
         "ai_office_start_run",
     } <= set(tools)
     assert tools["ai_office_get_task"].read_only is True
