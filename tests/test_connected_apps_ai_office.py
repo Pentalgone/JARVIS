@@ -96,3 +96,33 @@ def test_ai_office_rejects_unsafe_base_url(monkeypatch):
         assert "HTTP(S)" in str(exc)
     else:
         raise AssertionError("Unsafe base URL must be rejected")
+
+
+
+def test_ai_office_can_connect_without_oauth_token(monkeypatch):
+    from core.connected_apps.service import ConnectedAppsService
+
+    class MemoryStore:
+        def __init__(self):
+            self.rows = {}
+
+        def get_connection(self, cid):
+            row = self.rows.get(cid)
+            return dict(row) if row else None
+
+        def upsert_connection(self, row):
+            self.rows[row["id"]] = dict(row)
+
+        def list_connections(self):
+            return list(self.rows.values())
+
+    store = MemoryStore()
+    service = ConnectedAppsService(store=store)
+    adapter = service._native_adapters["ai_office"]
+    monkeypatch.setattr(adapter, "health_check", lambda connection_id: True)
+
+    connection = service.connect_native("ai_office", connection_id="ai-office-local")
+
+    assert connection["status"] == "connected"
+    assert connection["auth_type"] == "none"
+    assert connection["metadata"]["native"] is True
