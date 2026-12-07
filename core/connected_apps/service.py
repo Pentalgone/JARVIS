@@ -463,7 +463,7 @@ class ConnectedAppsService:
             app_id=adapter.descriptor.id,
             display_name=display_name or adapter.descriptor.name,
             status=ConnectionStatus.CONNECTING,
-            auth_type=AuthType.OAUTH2,
+            auth_type=AuthType.NONE if token_optional else AuthType.OAUTH2,
             scopes=list(adapter.descriptor.scopes),
             created_at=(previous or {}).get("created_at", time.time()),
             metadata={
