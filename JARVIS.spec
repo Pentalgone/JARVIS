@@ -52,7 +52,6 @@ def runtime_submodules(package):
     # large google.genai.tests tree) from entering PyInstaller's analysis.
     return collect_submodules(package, filter=include)
 
-
 # Playwright is imported dynamically by browser actions. Collect its Python
 # modules and the bundled Node driver assets explicitly; collecting only
 # submodules leaves frozen builds without the "playwright" package at runtime.
@@ -71,6 +70,11 @@ for package in ("actions", "plugins", "providers", "google.genai", "sounddevice"
         # Optional integrations are guarded at runtime; a missing optional
         # package must not prevent a build for the current target platform.
         pass
+
+# Connected Apps native adapters are loaded by importlib at runtime, so
+# PyInstaller cannot reliably discover them from the service registration.
+# Include the AI Office adapter explicitly in the frozen Windows executable.
+hiddenimports.append("core.connected_apps.adapters.ai_office")
 
 a = Analysis(
     [str(root / "main.py")],
